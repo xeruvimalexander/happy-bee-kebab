@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Happy Bee Kebab, Кишинёв</title>
+  <meta name="description" content="Кебаб на Ботанике: ул. Христо Ботев, 17/1, каждый день 8:00–22:00. Меню с ценами, доставка через Glovo, телефон 060 703 970.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF1BA">
+  <meta property="og:title" content="Happy Bee Kebab">
+  <meta property="og:description" content="Кебаб на Ботанике. Каждый день 8:00–22:00, доставка через Glovo.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    "name": "Happy Bee Kebab",
+    "servesCuisine": "Kebab",
+    "telephone": "+37360703970",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "str. Hristo Botev 17/1",
+      "addressLocality": "Chișinău",
+      "addressCountry": "MD"
+    },
+    "geo": { "@type": "GeoCoordinates", "latitude": 46.98834, "longitude": 28.84774 },
+    "openingHoursSpecification": [{
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      "opens": "08:00", "closes": "22:00"
+    }]
+  }
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <clipPath id="mark-body"><rect x="13" y="13" width="14" height="25" rx="7"/></clipPath>
+    </defs>
+    <symbol id="mark" viewBox="0 0 40 40">
+      <g transform="rotate(24 20 24)">
+        <ellipse cx="13.5" cy="10.5" rx="5.2" ry="8" transform="rotate(-28 13.5 10.5)" fill="#FFF9DF" stroke="currentColor" stroke-width="1.8"/>
+        <ellipse cx="26.5" cy="10.5" rx="5.2" ry="8" transform="rotate(28 26.5 10.5)" fill="#FFF9DF" stroke="currentColor" stroke-width="1.8"/>
+        <g clip-path="url(#mark-body)">
+          <rect x="13" y="13" width="14" height="25" fill="#E9C88E"/>
+          <rect x="13" y="22" width="14" height="16" fill="#FFD23F"/>
+          <rect x="13" y="24.5" width="14" height="3.6" fill="currentColor"/>
+          <rect x="13" y="31" width="14" height="3.6" fill="currentColor"/>
+        </g>
+        <rect x="13" y="13" width="14" height="25" rx="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#menu" data-i18n="skip">Перейти к меню</a>
+
+  <p class="concept-note" data-i18n="concept">Это концепт сайта для Happy Bee Kebab, а не официальная страница заведения.</p>
+
+  <header class="top">
+    <div class="top-row">
+      <a class="brand" href="#top" aria-label="Happy Bee Kebab">
+        <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <span class="brand-name">Happy Bee</span>
+      </a>
+      <nav class="nav" aria-label="Разделы" data-i18n-aria="navLabel">
+        <a href="#inside" data-i18n="navInside">Что внутри</a>
+        <a href="#menu" data-i18n="navMenu">Меню</a>
+        <a href="#find" data-i18n="navFind">Как найти</a>
+      </nav>
+      <div class="lang" role="group" aria-label="Язык сайта" data-i18n-aria="langLabel">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="ro" aria-pressed="false">RO</button>
+      </div>
+      <a class="btn btn-ink btn-sm top-cta glovo-link" href="https://glovoapp.com/ru/md/chisinau/stores/happy-bee-kebab-ksn" target="_blank" rel="noopener" data-i18n="orderGlovo">Заказать в Glovo</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="stage" id="stage">
+        <h1 class="hero-title" id="hero-title" aria-label="Happy Bee Kebab">
+          <span class="ht-left" aria-hidden="true">
+            <span class="ht-happy">Happy</span>
+            <span class="ht-kebab">kebab</span>
+          </span>
+          <span class="ht-bee" aria-hidden="true">Bee</span>
+        </h1>
+        <canvas id="kebab-canvas" aria-hidden="true"></canvas>
+        <svg id="cut-leaders" class="cut-leaders" aria-hidden="true"></svg>
+        <div id="cut-labels" class="cut-labels" aria-hidden="true"></div>
+        <p class="stage-hint" id="stage-hint" data-i18n="hint">Наведите на кебаб — он раскроется</p>
+      </div>
+
+      <div class="hero-intro">
+        <p class="hero-lead" data-i18n="lead">Кебаб на Ботанике, каждый день с 8:00 до 22:00</p>
+        <p class="hero-sub" data-i18n="sub">Курица, картофель фри и свежие овощи в тёплом лаваше. Заберите сами на Христо Ботев, 17/1 или закажите доставку через Glovo.</p>
+        <div class="cta-row">
+          <a class="btn btn-ink glovo-link" href="https://glovoapp.com/ru/md/chisinau/stores/happy-bee-kebab-ksn" target="_blank" rel="noopener" data-i18n="orderGlovo">Заказать в Glovo</a>
+          <a class="btn btn-line" href="tel:+37360703970"><span data-i18n="call">Позвонить</span>&nbsp;060 703 970</a>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <div class="inside" id="inside" aria-labelledby="inside-title">
+          <div class="inside-pick">
+          <h2 class="inside-title" id="inside-title" data-i18n="insideTitle">Что внутри</h2>
+          <div class="cut-tabs" role="group" aria-labelledby="inside-title" id="cut-tabs">
+            <button type="button" data-cut="classic" aria-pressed="true" data-i18n="tabClassic">Кебаб большой</button>
+            <button type="button" data-cut="mexican" aria-pressed="false">Mexican</button>
+            <button type="button" data-cut="francesco" aria-pressed="false">Francesco</button>
+            <button type="button" data-cut="crispy" aria-pressed="false">Crispy</button>
+            <button type="button" data-cut="bigbee" aria-pressed="false">Big Bee</button>
+          </div>
+          </div>
+          <div class="cut-info" aria-live="polite">
+            <p class="cut-head"><strong class="cut-name" id="cut-name">Кебаб большой</strong> <span class="cut-meta" id="cut-meta">400 г, 80 лей</span></p>
+            <ul class="cut-ing" id="cut-ing"></ul>
+          </div>
+          <button class="btn btn-line btn-sm cut-toggle" id="cut-toggle" type="button" aria-pressed="false" aria-controls="stage" data-i18n="cutOpen">Разрезать</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="menu" id="menu" aria-labelledby="menu-title">
+      <div class="wrap">
+        <div class="menu-head">
+          <h2 class="menu-title" id="menu-title" data-i18n="menuTitle">Меню</h2>
+          <div class="menu-aside">
+            <p class="menu-note" data-i18n="menuNote">Блюда и цены те же, что в Glovo на 2 декабря 2026. В приложении сейчас скидка 20% на часть позиций.</p>
+            <a class="btn btn-comb glovo-link" href="https://glovoapp.com/ru/md/chisinau/stores/happy-bee-kebab-ksn" target="_blank" rel="noopener" data-i18n="openGlovo">Открыть меню в Glovo</a>
+          </div>
+        </div>
+
+        <article class="signature" aria-labelledby="sig-title">
+          <div class="sig-text">
+            <h3 class="sig-title" id="sig-title">Big Bee</h3>
+            <p class="sig-weight" data-i18n="sigWeight">Килограмм кебаба</p>
+            <p class="sig-desc" data-i18n="sigDesc">Самый большой кебаб в меню: лаваш, курица, капуста, морковь, картофель, помидоры, огурцы и соус. Хватит на двоих или на одного очень голодного.</p>
+            <p class="sig-price">165 <span data-i18n="lei">лей</span></p>
+            <div class="cta-row">
+              <button class="btn btn-ink" type="button" data-show-cut="bigbee" data-i18n="seeCut">Посмотреть разрез</button>
+              <a class="btn btn-line glovo-link" href="https://glovoapp.com/ru/md/chisinau/stores/happy-bee-kebab-ksn" target="_blank" rel="noopener" data-i18n="orderGlovo">Заказать в Glovo</a>
+            </div>
+          </div>
+          <div class="sig-art" aria-hidden="true">
+            <canvas id="sig-canvas" width="900" height="900"></canvas>
+          </div>
+        </article>
+
+        <nav class="menu-nav" id="menu-nav" aria-label="Разделы меню" data-i18n-aria="menuNavLabel"></nav>
+        <div class="menu-list" id="menu-list"></div>
+      </div>
+    </section>
+
+    <section class="find" id="find" aria-labelledby="find-title">
+      <div class="wrap find-grid">
+        <div class="find-text">
+          <h2 class="find-title" id="find-title" data-i18n="findTitle">Как нас найти</h2>
+          <p class="find-addr" data-i18n="addr">ул. Христо Ботев, 17/1</p>
+          <p class="find-area" data-i18n="area">Ботаника, Кишинёв</p>
+          <dl class="facts">
+            <div><dt data-i18n="hoursT">Часы работы</dt><dd data-i18n="hours">Каждый день, 8:00–22:00</dd></div>
+            <div><dt data-i18n="phoneT">Телефон</dt><dd><a href="tel:+37360703970">060 703 970</a></dd></div>
+            <div><dt data-i18n="deliveryT">Доставка</dt><dd><a class="glovo-link" href="https://glovoapp.com/ru/md/chisinau/stores/happy-bee-kebab-ksn" target="_blank" rel="noopener" data-i18n="deliveryD">через Glovo</a></dd></div>
+            <div><dt data-i18n="ratingT">Отзывы</dt><dd data-i18n="rating">4,7 из 5 в Google</dd></div>
+          </dl>
+          <div class="cta-row">
+            <a class="btn btn-ink" href="https://www.google.com/maps/dir/?api=1&amp;destination=46.98834,28.84774" target="_blank" rel="noopener" data-i18n="route">Проложить маршрут</a>
+            <a class="btn btn-line" href="tel:+37360703970" data-i18n="call">Позвонить</a>
+          </div>
+        </div>
+
+        <figure class="hive">
+          <svg class="dance" id="dance" viewBox="0 0 420 260" role="img" aria-labelledby="dance-title">
+            <title id="dance-title" data-i18n="danceAlt">Пчела танцует восьмёркой и показывает направление к кебабной</title>
+            <defs>
+              <pattern id="comb" width="34.64" height="60" patternUnits="userSpaceOnUse">
+                <path d="M17.32 0 34.64 10v20L17.32 40 0 30V10zM17.32 40v20M0 30l-17.32 10M34.64 30l17.32 10" fill="none" stroke="#E7C964" stroke-width="1.2"/>
+              </pattern>
+              <clipPath id="dance-body"><ellipse cx="0" cy="0" rx="15" ry="9.5"/></clipPath>
+            </defs>
+            <rect width="420" height="260" fill="url(#comb)"/>
+            <path class="dance-trail" id="dance-trail" d=""/>
+            <g id="dance-bee">
+              <ellipse cx="-2" cy="-10" rx="10" ry="6" fill="#FFFDF3" fill-opacity=".85" stroke="#000" stroke-width="1.2" transform="rotate(-20 -2 -10)"/>
+              <ellipse cx="-2" cy="10" rx="10" ry="6" fill="#FFFDF3" fill-opacity=".85" stroke="#000" stroke-width="1.2" transform="rotate(20 -2 10)"/>
+              <g clip-path="url(#dance-body)">
+                <rect x="-15" y="-10" width="30" height="20" fill="#FFD23F"/>
+                <rect x="-15" y="-10" width="6" height="20" fill="#000"/>
+                <rect x="-4" y="-10" width="5" height="20" fill="#000"/>
+                <rect x="6" y="-10" width="4" height="20" fill="#000"/>
+              </g>
+              <ellipse cx="0" cy="0" rx="15" ry="9.5" fill="none" stroke="#000" stroke-width="1.4"/>
+              <circle cx="17" cy="0" r="6" fill="#000"/>
+              <path d="M21 -3 27 -9M21 3 27 9" stroke="#000" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <figcaption data-i18n="danceCap">Пчела-разведчица рассказывает улью, где еда, танцем-восьмёркой: прямой отрезок показывает направление. Наша показывает на карту.</figcaption>
+        </figure>
+
+        <div class="map">
+          <iframe title="Карта: Happy Bee Kebab, ул. Христо Ботев, 17/1" data-i18n-title="mapTitle" loading="lazy"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=28.84254%2C46.98564%2C28.85294%2C46.99104&amp;layer=mapnik"></iframe>
+          <div class="map-tint" aria-hidden="true"></div>
+          <div class="map-pin" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><use href="#mark"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-grid">
+      <a class="brand brand-foot" href="#top" aria-label="Happy Bee Kebab, наверх">
+        <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <span class="brand-name">Happy Bee Kebab</span>
+      </a>
+      <p class="foot-contacts">
+        <span data-i18n="addrFull">ул. Христо Ботев, 17/1, Кишинёв</span><br>
+        <span data-i18n="hours">Каждый день, 8:00–22:00</span><br>
+        <a href="tel:+37360703970">060 703 970</a>
+      </p>
+      <p class="foot-note" data-i18n="footNote">Концепт сайта. Меню, цены, адрес и часы взяты из открытых источников (Glovo, Google) 2 декабря 2026 и могут измениться.</p>
+    </div>
+  </footer>
+
+  <div class="order-bar">
+    <a class="btn btn-comb glovo-link" href="https://glovoapp.com/ru/md/chisinau/stores/happy-bee-kebab-ksn" target="_blank" rel="noopener" data-i18n="orderGlovo">Заказать в Glovo</a>
+    <a class="btn btn-line-ink" href="tel:+37360703970" data-i18n="call">Позвонить</a>
+  </div>
+
+  <script src="assets/js/vendor/three.min.js"></script>
+  <script src="assets/js/menu-data.js"></script>
+  <script src="assets/js/section.js"></script>
+  <script src="assets/js/kebab3d.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
