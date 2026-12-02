@@ -95,31 +95,35 @@
   var fillL = new T.DirectionalLight(0xFFE39A, 0.45); fillL.position.set(-6, 1, 4); scene.add(fillL);
   var rim = new T.DirectionalLight(0xFFFFFF, 0.8); rim.position.set(-2, 5, -6); scene.add(rim);
 
-  /* ---------- форма кебаба ---------- */
-  var L = 3.6, R = 0.62, Y0 = -L / 2, Y1 = L / 2;
-  var YB = Y0 + 0.3, YS = Y0 + 1.36, TURNS = 4.5; // бумага: от стаканчика до YS
-  var C_MIN = YS + 0.22, C_MAX = Y1 - 0.42;
+  /* ---------- форма кебаба: конус, как шаурма в руке — узкий низ, широкий открытый верх ---------- */
+  var L = 3.5, RB = 0.5, RT = 1.0, R = 0.75, Y0 = -L / 2, Y1 = L / 2;
+  var YB = Y0 + 0.3, YS = Y0 + 1.3, TURNS = 4.5; // бумага: от стаканчика до YS
+  var C_MIN = YS + 0.22, C_MAX = Y1 - 0.5;
 
   function radiusAt(y) {
     var t = (y - Y0) / L;
-    if (t <= 0 || t >= 1) return 0;
-    var r = R, k;
-    if (t < 0.1) { k = t / 0.1; r = R * Math.sqrt(1 - (1 - k) * (1 - k)); }
-    else if (t > 0.86) { k = (t - 0.86) / 0.14; r = R * Math.sqrt(Math.max(0, 1 - k * k)); }
-    return r * (1 + 0.035 * Math.sin(t * Math.PI));
+    if (t <= 0) return 0;
+    if (t > 1) t = 1;
+    var r = RB + (RT - RB) * Math.pow(t, 0.8);
+    if (t < 0.09) { var k = t / 0.09; r *= Math.sqrt(1 - (1 - k) * (1 - k)); }
+    return r * (1 + 0.025 * Math.sin(t * Math.PI));
   }
   function bump(phi, y) {
-    var d = phi - y * 1.25 - 0.8; d = ((d % TAU) + TAU) % TAU;
-    var seam = 0.016 * Math.min(1, d / 0.1);       // край свёрнутого лаваша
-    return 0.02 * Math.sin(phi * 3 + y * 1.7) + 0.011 * Math.sin(phi * 7 - y * 3.1) +
-           0.006 * Math.sin(phi * 13 + y * 5) + seam;
+    return 0.018 * Math.sin(phi * 3 + y * 1.7) + 0.01 * Math.sin(phi * 7 - y * 3.1) + 0.005 * Math.sin(phi * 13 + y * 5);
   }
-  function rimRadius(phi, y) { var r = radiusAt(y); return r + bump(phi, y) * (r / R); }
+  /* складка: внешний слой лаваша заходит наискосок, слева спереди виден внутренний слой */
+  function foldDepth(phi) {
+    if (phi > 0.35) return 0;
+    return 1.05 * smooth(clamp((0.35 - phi) / 1.75, 0, 1));
+  }
+  function outerLayer(phi, y) { return clamp((Y1 - foldDepth(phi) - y) / 0.02, 0, 1); }
+  var FLAP = 0.06;
+  function rimRadius(phi, y) { var r = radiusAt(y); return r + bump(phi, y) * (r / R) + FLAP * outerLayer(phi, y); }
 
   function lavashTexture() {
     var S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
     var g = cv.getContext('2d'), r = SEC.rng(5);
-    g.fillStyle = '#D9AE6C'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#E3C088'; g.fillRect(0, 0, S, S);
     function wrapX(x, w, fn) { fn(x); if (x < w) fn(x + S); if (x > S - w) fn(x - S); }
     var i;
     for (i = 0; i < 240; i++) {
@@ -143,12 +147,12 @@
       });
     }
     // подпалины
-    for (i = 0; i < 520; i++) {
+    for (i = 0; i < 240; i++) {
       var sx = r() * S, sy = r() * S, sr = 2 + r() * 13, a = 0.22 + r() * 0.45;
       wrapX(sx, sr, function (xx) {
         g.fillStyle = 'rgba(128,72,24,' + a.toFixed(2) + ')';
         g.beginPath(); g.ellipse(xx, sy, sr, sr * (0.6 + r() * 0.5), r() * 3, 0, TAU); g.fill();
-        if (sr > 8) { g.fillStyle = 'rgba(85,45,14,.4)'; g.beginPath(); g.arc(xx, sy, sr * 0.4, 0, TAU); g.fill(); }
+        if (sr > 10) { g.fillStyle = 'rgba(110,60,20,.22)'; g.beginPath(); g.arc(xx, sy, sr * 0.45, 0, TAU); g.fill(); }
       });
     }
     for (i = 0; i < 900; i++) { g.fillStyle = 'rgba(255,250,235,.45)'; g.fillRect(r() * S, r() * S, 1.5, 1.5); }
@@ -160,21 +164,32 @@
   var lavTex = lavashTexture();
   var pts = [], NP = 150, i;
   for (i = 0; i <= NP; i++) { var yy = Y0 + (L * i) / NP; pts.push(new T.Vector2(Math.max(radiusAt(yy), 0.0005), yy)); }
-  var kebabGeo = new T.LatheGeometry(pts, 160, Math.PI, TAU);
+  var rTop = radiusAt(Y1);
+  // край лаваша заворачивает внутрь — видна толщина
+  pts.push(new T.Vector2(rTop - 0.03, Y1 + 0.012), new T.Vector2(rTop - 0.06, Y1 - 0.02), new T.Vector2(rTop - 0.075, Y1 - 0.4));
+  var kebabGeo = new T.LatheGeometry(pts, 180, Math.PI, TAU);
   (function () {
-    var p = kebabGeo.attributes.position;
-    for (var j = 0; j < p.count; j++) {
+    var p = kebabGeo.attributes.position, n = p.count, col = new Float32Array(n * 3);
+    for (var j = 0; j < n; j++) {
       var x = p.getX(j), y = p.getY(j), z = p.getZ(j), r0 = Math.hypot(x, z);
+      var phi = Math.atan2(x, z), inner = (j % pts.length) > NP;
+      var o = inner ? 0 : outerLayer(phi, y), fd = foldDepth(phi), c;
+      if (inner) c = [0.93, 0.87, 0.78];
+      else if (o < 0.5) c = [0.8, 0.72, 0.62];                                  // внутренний слой в складке
+      else if (fd > 0.05 && y > Y1 - fd - 0.07) c = [1, 1, 1];                    // светлый край складки
+      else c = [0.95, 0.94, 0.92];
+      col[j * 3] = c[0]; col[j * 3 + 1] = c[1]; col[j * 3 + 2] = c[2];
       if (r0 < 1e-3) continue;
-      var r1 = r0 + bump(Math.atan2(x, z), y) * (r0 / R);
+      var r1 = r0 + bump(phi, y) * (r0 / R) + FLAP * o;
       p.setX(j, (x * r1) / r0); p.setZ(j, (z * r1) / r0);
     }
+    kebabGeo.setAttribute('color', new T.BufferAttribute(col, 3));
     kebabGeo.computeVertexNormals();
   })();
 
   function lavashMat(plane) {
     return new T.MeshStandardMaterial({
-      map: lavTex, bumpMap: lavTex, bumpScale: 0.014, roughness: 0.88, metalness: 0,
+      map: lavTex, bumpMap: lavTex, bumpScale: 0.014, roughness: 0.88, metalness: 0, vertexColors: true,
       envMapIntensity: 0.38, side: T.DoubleSide, clippingPlanes: [plane]
     });
   }
@@ -197,7 +212,7 @@
   var capRt = 1;
   function updateCap(c) {
     var r = radiusAt(c), env = r / R;
-    capRt = (r + 0.06 * env) / 0.98;
+    capRt = (r + 0.045 * env + FLAP) / 0.98;
     capPos[0] = 0; capPos[1] = c; capPos[2] = 0; capUV[0] = 0.5; capUV[1] = 0.5;
     for (var k = 0; k <= CAP_N; k++) {
       var phi = Math.PI + (k / CAP_N) * TAU, rr = rimRadius(phi, c) * 1.004;
@@ -247,7 +262,7 @@
     function P(t, side) {
       var phi = t * TURNS * TAU;
       var y = YB + (YS - YB) * t + side * w / 2;
-      var rr = radiusAt(clamp(y, YB - 0.2, Y1)) + 0.08 + 0.022 * t;
+      var rr = radiusAt(clamp(y, YB - 0.2, Y1)) + 0.1 + 0.022 * t;
       return [rr * Math.sin(phi), y, rr * Math.cos(phi)];
     }
     for (var s = 0; s < RIB_SEG; s++) {
@@ -277,21 +292,130 @@
     var cp = [new T.Vector2(0.001, Y0 - 0.05)];
     for (var k = 0; k <= 30; k++) {
       var y = Y0 - 0.02 + (YB + 0.12 - (Y0 - 0.02)) * (k / 30);
-      cp.push(new T.Vector2(radiusAt(clamp(y, Y0 + 0.004, Y1)) + 0.062, y));
+      cp.push(new T.Vector2(radiusAt(clamp(y, Y0 + 0.004, Y1)) + 0.085, y));
     }
     var g = new T.LatheGeometry(cp, 96, Math.PI, TAU);
     return new T.Mesh(g, new T.MeshStandardMaterial({ color: '#171512', roughness: 0.75, side: T.DoubleSide, envMapIntensity: 0.6 }));
   })();
 
+  /* ---------- открытый верх: горка начинки, мясо, помидоры, зелень ---------- */
+  var topCanvas = document.createElement('canvas');
+  topCanvas.width = topCanvas.height = 1024;
+  var topTex = new T.CanvasTexture(topCanvas);
+  topTex.encoding = T.sRGBEncoding; topTex.anisotropy = maxAniso;
+  function paintTop() {
+    SEC.draw(topCanvas, D.cuts[api.variant].ing, (SEEDS[api.variant] || 7) + 100, { top: true });
+    topTex.needsUpdate = true;
+  }
+  paintTop();
+
+  function gridGeo(rows, seg, fn) {
+    var pos = [], uv = [], col = [], idx = [], a, b, o;
+    for (a = 0; a <= rows; a++) for (b = 0; b <= seg; b++) {
+      o = fn(a / rows, (b / seg) * TAU);
+      pos.push(o.p[0], o.p[1], o.p[2]);
+      if (o.uv) uv.push(o.uv[0], o.uv[1]);
+      if (o.c) col.push(o.c.r, o.c.g, o.c.b);
+    }
+    for (a = 0; a < rows; a++) for (b = 0; b < seg; b++) {
+      var p0 = a * (seg + 1) + b, p1 = p0 + 1, p2 = p0 + seg + 1, p3 = p2 + 1;
+      idx.push(p0, p2, p1, p1, p2, p3);
+    }
+    var g = new T.BufferGeometry();
+    g.setIndex(idx);
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    if (uv.length) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    if (col.length) g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+
+  var topGroup = new T.Group();
+  var rIn = rTop - 0.07;
+  var mound = new T.Mesh(gridGeo(18, 120, function (rho, phi) {
+    var rr = rho * rIn, x = rr * Math.sin(phi), z = rr * Math.cos(phi);
+    var h = 0.3 * Math.pow(Math.max(0, 1 - rho * rho), 0.7) +
+            (0.03 * Math.sin(phi * 5 + rho * 6) + 0.02 * Math.sin(phi * 9 - rho * 4)) * rho * (1 - rho) * 3;
+    return { p: [x, Y1 - 0.1 + h, z], uv: [0.5 + x / (2 * rIn), 0.5 + z / (2 * rIn)] };
+  }), new T.MeshStandardMaterial({ map: topTex, bumpMap: topTex, bumpScale: 0.012, roughness: 0.68, side: T.DoubleSide, envMapIntensity: 0.35 }));
+  topGroup.add(mound);
+
+  // зелень торчит из-под лаваша, по бокам выше, спереди ниже
+  var dark = new T.Color('#3F7F1C'), light = new T.Color('#A6D957');
+  var leaves = new T.Mesh(gridGeo(5, 260, function (v, phi) {
+    var side = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(phi)), 1.5);
+    var wave = Math.sin(phi * 14) * 0.05 + Math.sin(phi * 23 + 1) * 0.03;
+    var rr = lerp(rIn * 0.84, rTop + 0.06 + 0.04 * Math.sin(phi * 9), v) + wave * v * 0.6;
+    var y = Y1 - 0.14 + v * 0.3 * side + wave * v;
+    return { p: [rr * Math.sin(phi), y, rr * Math.cos(phi)], c: dark.clone().lerp(light, Math.pow(v, 0.8)) };
+  }), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, side: T.DoubleSide, envMapIntensity: 0.6 }));
+  topGroup.add(leaves);
+
+  function meatTexture(crispy) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    var g = cv.getContext('2d'), r = SEC.rng(crispy ? 77 : 66);
+    g.fillStyle = crispy ? '#C98426' : '#83431C'; g.fillRect(0, 0, 256, 256);
+    for (var k = 0; k < (crispy ? 900 : 60); k++) {
+      if (crispy) {
+        g.fillStyle = r() < 0.5 ? 'rgba(240,190,90,.8)' : 'rgba(120,64,12,.7)';
+        g.beginPath(); g.arc(r() * 256, r() * 256, 1 + r() * 3, 0, TAU); g.fill();
+      } else {
+        g.strokeStyle = r() < 0.5 ? 'rgba(60,25,8,.55)' : 'rgba(190,110,55,.45)';
+        g.lineWidth = 2 + r() * 6;
+        var y0 = r() * 256; g.beginPath(); g.moveTo(-10, y0); g.bezierCurveTo(80, y0 + r() * 30 - 15, 170, y0 + r() * 30 - 15, 266, y0 + r() * 20 - 10); g.stroke();
+      }
+    }
+    var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
+  var meatTex = meatTexture(false), crispyTex = meatTexture(true);
+  var meatMat = new T.MeshStandardMaterial({ map: meatTex, bumpMap: meatTex, bumpScale: 0.03, roughness: 0.55, envMapIntensity: 0.5 });
+  [[-0.2, 0.06, -0.14, 0.27], [0.2, 0.02, -0.2, 0.25], [0.02, 0.12, 0.02, 0.3], [-0.04, 0.0, -0.42, 0.23]].forEach(function (c, k) {
+    var g = new T.SphereGeometry(c[3], 28, 20), p = g.attributes.position;
+    for (var j = 0; j < p.count; j++) {
+      var x = p.getX(j), y = p.getY(j), z = p.getZ(j);
+      var n = 1 + 0.16 * Math.sin(x * 11 + k) * Math.sin(y * 9) + 0.1 * Math.sin(z * 14 + k * 2);
+      p.setXYZ(j, x * n, y * n, z * n);
+    }
+    g.computeVertexNormals();
+    var m = new T.Mesh(g, meatMat);
+    m.scale.set(1.25, 0.62, 1); m.rotation.y = k * 1.3;
+    m.position.set(c[0], Y1 + 0.16 + c[1], c[2]);
+    topGroup.add(m);
+  });
+
+  function tomatoTexture() {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#B8231A'; g.beginPath(); g.arc(128, 128, 128, 0, TAU); g.fill();
+    g.fillStyle = '#E2452F'; g.beginPath(); g.arc(128, 128, 112, 0, TAU); g.fill();
+    for (var k = 0; k < 4; k++) {
+      var a = (k / 4) * TAU + 0.4;
+      g.fillStyle = '#F27A57';
+      g.beginPath(); g.ellipse(128 + Math.cos(a) * 58, 128 + Math.sin(a) * 58, 36, 24, a, 0, TAU); g.fill();
+      g.fillStyle = '#F6DCA0';
+      for (var s = 0; s < 5; s++) { g.beginPath(); g.ellipse(128 + Math.cos(a) * (46 + s * 6), 128 + Math.sin(a) * (46 + s * 6) + (s % 2 ? 6 : -6), 5, 3, a, 0, TAU); g.fill(); }
+    }
+    g.fillStyle = '#EC5B40'; g.beginPath(); g.arc(128, 128, 20, 0, TAU); g.fill();
+    var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; return t;
+  }
+  var tomTop = new T.MeshStandardMaterial({ map: tomatoTexture(), roughness: 0.3, envMapIntensity: 0.9 });
+  var tomSide = new T.MeshStandardMaterial({ color: '#B8231A', roughness: 0.35 });
+  [[-0.27, 0.45, 0.22], [0.24, 0.47, -0.22]].forEach(function (c) {
+    var m = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.04, 36), [tomSide, tomTop, tomTop]);
+    m.position.set(c[0], Y1 + 0.17, c[1]);
+    m.rotation.set(1.0, 0, c[2]);
+    topGroup.add(m);
+  });
+
   /* иерархия: две половинки на шарнирах в точке разреза */
   var root = new T.Group(); scene.add(root);
-  root.rotation.z = -0.45;
+  root.rotation.z = -0.32;
   var lowPivot = new T.Group(), upPivot = new T.Group(), lowBody = new T.Group(), upBody = new T.Group();
   root.add(lowPivot, upPivot); lowPivot.add(lowBody); upPivot.add(upBody);
   var capMatLow = capMat.clone(); capMatLow.color.set(0xB4B0A8);
   var capLow = new T.Mesh(capGeo, capMatLow), capUp = new T.Mesh(capGeo, capMat);
   lowBody.add(new T.Mesh(kebabGeo, matLow), ribbon, cup, capLow);
-  upBody.add(new T.Mesh(kebabGeo, matUp), capUp);
+  upBody.add(new T.Mesh(kebabGeo, matUp), capUp, topGroup);
 
   /* ---------- пчела ---------- */
   function beeStripeTex() {
@@ -378,7 +502,7 @@
 
   /* ---------- состояние ---------- */
   var cut = { c: (C_MIN + C_MAX) / 2, cT: (C_MIN + C_MAX) / 2, open: 0, vel: 0, want: false, manual: false };
-  var THETA = 0.72;
+  var THETA = 0.62;
   var mouse = { x: 0, y: 0, inside: false };
   var intro = { phase: reduce ? 'idle' : 'wait', t: 0, reveal: reduce ? 1 : 0, done: reduce };
   var demo = { at: -1, until: -1, used: reduce };
@@ -390,11 +514,11 @@
   var beeBase = new T.Vector3().copy(bee.position);
   var vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), vD = new T.Vector3();
   var dummy = new T.Object3D();
-  var HOVER = new T.Vector3(1.1, 1.05, 0.7), PEEK = new T.Vector3(1.35, 1.5, 0.5);
+  var HOVER = new T.Vector3(1.7, 0.9, 0.8), PEEK = new T.Vector3(1.7, 1.55, 0.6);
   var ENTRY = new T.Vector3(8, 5.5, 2.5);
 
   function helixLocal(t, out) {
-    var phi = t * TURNS * TAU, y = YB + (YS - YB) * t, rr = radiusAt(y) + 0.3;
+    var phi = t * TURNS * TAU, y = YB + (YS - YB) * t, rr = radiusAt(y) + 0.36;
     return out.set(rr * Math.sin(phi), y, rr * Math.cos(phi));
   }
   function bez(p0, p1, p2, t, out) {
@@ -410,13 +534,13 @@
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     var tanH = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-    var needH = 5.6, needW = W < 760 ? 4.3 : 5.2;
+    var needH = 5.15, needW = W < 760 ? 4.5 : 5.2;
     var dist = Math.max(needH / 2 / tanH, needW / 2 / (tanH * camera.aspect));
     camera.position.set(0, 0.25, dist);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     stage.classList.toggle("is-narrow", W < 760);
-    if (W < 760) { HOVER.set(0.5, 1.4, 0.9); PEEK.set(0.45, 1.85, 0.6); } else { HOVER.set(1.1, 1.05, 0.7); PEEK.set(1.35, 1.5, 0.5); }
+    if (W < 760) { HOVER.set(-0.2, 2.65, 0.6); PEEK.set(1.05, 1.25, 0.8); } else { HOVER.set(1.7, 0.9, 0.8); PEEK.set(1.7, 1.55, 0.6); }
   }
   resize();
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
@@ -536,7 +660,8 @@
   api.setVariant = function (id) {
     if (!D.cuts[id] || id === api.variant) return;
     api.variant = id;
-    paintSection(); secTex.needsUpdate = true;
+    paintSection(); secTex.needsUpdate = true; paintTop();
+    meatMat.map = meatMat.bumpMap = id === "crispy" ? crispyTex : meatTex; meatMat.needsUpdate = true;
     buildLabels();
     scaleT = D.cuts[id].scale || 1;
     if (intro.done && !reduce) flight = { t: 0, from: bee.position.clone() };
@@ -587,9 +712,9 @@
     var sway = reduce ? 0 : 0.22 * Math.sin(now * 0.35);
     var o = clamp(cut.open, 0, 1.2);
     root.rotation.y = damp(root.rotation.y, lerp(sway, 0.1, Math.min(o, 1)) + mouse.x * 0.18, 3, dt);
-    root.rotation.x = damp(root.rotation.x, 0.1 + mouse.y * 0.06, 3, dt);
-    root.position.y = reduce ? 0 : 0.06 * Math.sin(now * 0.9);
-    var sc = damp(root.scale.x, scaleT, 4, dt); root.scale.setScalar(sc);
+    root.rotation.x = damp(root.rotation.x, lerp(0.36, 0.16, Math.min(o, 1)) + mouse.y * 0.06, 3, dt);
+    root.position.y = -0.18 - 0.34 * Math.min(o, 1) + (reduce ? 0 : 0.06 * Math.sin(now * 0.9));
+    var sc = damp(root.scale.x, scaleT * (1 - 0.1 * Math.min(o, 1)), 4, dt); root.scale.setScalar(sc);
 
     var rc = radiusAt(cut.c), gap = rc * Math.sin(THETA) + 0.1;
     lowPivot.position.set(0, cut.c - gap * o, 0); lowPivot.rotation.x = THETA * o;
@@ -640,7 +765,7 @@
       // облёт вокруг кебаба при смене начинки
       flight.t += dt / 1.7;
       var ft = flight.t, ang = Math.PI * 0.5 + ease(clamp(ft, 0, 1)) * TAU;
-      var rr = (R + 0.55) * sc;
+      var rr = radiusAt(0.35) + 0.55;
       vC.set(Math.sin(ang) * rr, 0.35 + 0.3 * Math.sin(ft * Math.PI), Math.cos(ang) * rr);
       root.localToWorld(vC);
       var w = smooth(clamp(ft * 4, 0, 1)) * (1 - smooth(clamp((ft - 0.8) * 5, 0, 1)));

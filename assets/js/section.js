@@ -178,17 +178,21 @@ window.HBSection = (function () {
   var ORDER = ['cabbage', 'carrot', 'pepper', 'chicken', 'crispy', 'potato', 'mushroom',
                'corn', 'cucumber', 'tomato', 'cheese', 'sauce'];
 
-  function draw(canvas, ing, seed) {
-    var S = canvas.width, c = S / 2, R = S * 0.49, Rf = R * 0.8;
+  /* opts.top — вид сверху на открытый кебаб: только начинка, без кольца лаваша */
+  function draw(canvas, ing, seed, opts) {
+    var top = !!(opts && opts.top);
+    var S = canvas.width, c = S / 2, R = S * 0.49, Rf = top ? S * 0.5 : R * 0.8;
     var g = canvas.getContext('2d');
     var r = rng(seed || 11);
-    var s = S / 23; // базовый размер кусочка
+    var s = top ? S / 19 : S / 23; // базовый размер кусочка
     g.clearRect(0, 0, S, S);
 
     // лаваш снаружи
-    var lg = g.createRadialGradient(c, c, Rf, c, c, R);
-    lg.addColorStop(0, '#F3DDAA'); lg.addColorStop(0.7, '#E4C285'); lg.addColorStop(1, '#C99752');
-    g.fillStyle = lg; g.beginPath(); g.arc(c, c, R, 0, TAU); g.fill();
+    if (!top) {
+      var lg = g.createRadialGradient(c, c, Rf, c, c, R);
+      lg.addColorStop(0, '#F3DDAA'); lg.addColorStop(0.7, '#E4C285'); lg.addColorStop(1, '#C99752');
+      g.fillStyle = lg; g.beginPath(); g.arc(c, c, R, 0, TAU); g.fill();
+    }
 
     // начинка
     g.save();
@@ -232,6 +236,7 @@ window.HBSection = (function () {
       g.fillRect(c + (r() - 0.5) * 2 * Rf, c + (r() - 0.5) * 2 * Rf, 2, 2);
     }
     g.restore();
+    if (top) return anchors;
 
     // тень у края начинки
     var sh = g.createRadialGradient(c, c, Rf * 0.78, c, c, Rf * 1.01);

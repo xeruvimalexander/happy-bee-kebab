@@ -42,7 +42,7 @@ window.HB_DATA = {
     },
     francesco: {
       name: { ru: 'Francesco', ro: 'Francesco' },
-      g: 450, price: 100, scale: 1.06,
+      g: 450, price: 100, scale: 1.03,
       ing: ['lavash', 'chicken', 'cheese', 'corn', 'pepper', 'mushroom', 'carrot', 'potato', 'tomato', 'cucumber', 'sauce']
     },
     crispy: {
@@ -52,7 +52,7 @@ window.HB_DATA = {
     },
     bigbee: {
       name: { ru: 'Big Bee', ro: 'Big Bee' },
-      g: 1000, price: 165, scale: 1.24,
+      g: 1000, price: 165, scale: 1.12,
       ing: ['lavash', 'chicken', 'cabbage', 'carrot', 'potato', 'tomato', 'cucumber', 'sauce']
     }
   },
