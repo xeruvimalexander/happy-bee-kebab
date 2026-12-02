@@ -96,7 +96,7 @@
   var rim = new T.DirectionalLight(0xFFFFFF, 0.8); rim.position.set(-2, 5, -6); scene.add(rim);
 
   /* ---------- форма кебаба: конус, как шаурма в руке — узкий низ, широкий открытый верх ---------- */
-  var L = 3.5, RB = 0.5, RT = 1.0, R = 0.75, Y0 = -L / 2, Y1 = L / 2;
+  var L = 3.4, RB = 0.26, RT = 1.16, R = 0.75, Y0 = -L / 2, Y1 = L / 2;
   var YB = Y0 + 0.3, YS = Y0 + 1.3, TURNS = 4.5; // бумага: от стаканчика до YS
   var C_MIN = YS + 0.22, C_MAX = Y1 - 0.5;
 
@@ -104,8 +104,8 @@
     var t = (y - Y0) / L;
     if (t <= 0) return 0;
     if (t > 1) t = 1;
-    var r = RB + (RT - RB) * Math.pow(t, 0.8);
-    if (t < 0.09) { var k = t / 0.09; r *= Math.sqrt(1 - (1 - k) * (1 - k)); }
+    var r = RB + (RT - RB) * Math.pow(t, 0.92);
+    if (t < 0.06) { var k = t / 0.06; r *= Math.sqrt(1 - (1 - k) * (1 - k)); }
     return r * (1 + 0.025 * Math.sin(t * Math.PI));
   }
   function bump(phi, y) {
@@ -298,7 +298,7 @@
     return new T.Mesh(g, new T.MeshStandardMaterial({ color: '#171512', roughness: 0.75, side: T.DoubleSide, envMapIntensity: 0.6 }));
   })();
 
-  /* ---------- открытый верх: горка начинки, мясо, помидоры, зелень ---------- */
+  /* ---------- открытый верх: горка начинки, стружка курицы, овощи, соус, зелень ---------- */
   var topCanvas = document.createElement('canvas');
   topCanvas.width = topCanvas.height = 1024;
   var topTex = new T.CanvasTexture(topCanvas);
@@ -331,12 +331,15 @@
   }
 
   var topGroup = new T.Group();
-  var rIn = rTop - 0.07;
+  var rIn = rTop - 0.07, MOUND_Y = Y1 - 0.1;
+  function moundH(rho, phi) {
+    return 0.42 * Math.pow(Math.max(0, 1 - rho * rho), 0.65) +
+      (0.03 * Math.sin(phi * 5 + rho * 6) + 0.02 * Math.sin(phi * 9 - rho * 4)) * rho * (1 - rho) * 3;
+  }
+  function moundAt(x, z) { return MOUND_Y + moundH(Math.min(Math.hypot(x, z) / rIn, 1), Math.atan2(x, z)); }
   var mound = new T.Mesh(gridGeo(18, 120, function (rho, phi) {
     var rr = rho * rIn, x = rr * Math.sin(phi), z = rr * Math.cos(phi);
-    var h = 0.3 * Math.pow(Math.max(0, 1 - rho * rho), 0.7) +
-            (0.03 * Math.sin(phi * 5 + rho * 6) + 0.02 * Math.sin(phi * 9 - rho * 4)) * rho * (1 - rho) * 3;
-    return { p: [x, Y1 - 0.1 + h, z], uv: [0.5 + x / (2 * rIn), 0.5 + z / (2 * rIn)] };
+    return { p: [x, MOUND_Y + moundH(rho, phi), z], uv: [0.5 + x / (2 * rIn), 0.5 + z / (2 * rIn)] };
   }), new T.MeshStandardMaterial({ map: topTex, bumpMap: topTex, bumpScale: 0.012, roughness: 0.68, side: T.DoubleSide, envMapIntensity: 0.35 }));
   topGroup.add(mound);
 
@@ -346,66 +349,131 @@
     var side = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(phi)), 1.5);
     var wave = Math.sin(phi * 14) * 0.05 + Math.sin(phi * 23 + 1) * 0.03;
     var rr = lerp(rIn * 0.84, rTop + 0.06 + 0.04 * Math.sin(phi * 9), v) + wave * v * 0.6;
-    var y = Y1 - 0.14 + v * 0.3 * side + wave * v;
+    var y = Y1 - 0.12 + v * 0.36 * side + wave * v;
     return { p: [rr * Math.sin(phi), y, rr * Math.cos(phi)], c: dark.clone().lerp(light, Math.pow(v, 0.8)) };
   }), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, side: T.DoubleSide, envMapIntensity: 0.6 }));
   topGroup.add(leaves);
 
-  function meatTexture(crispy) {
-    var cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    var g = cv.getContext('2d'), r = SEC.rng(crispy ? 77 : 66);
-    g.fillStyle = crispy ? '#C98426' : '#83431C'; g.fillRect(0, 0, 256, 256);
-    for (var k = 0; k < (crispy ? 900 : 60); k++) {
-      if (crispy) {
-        g.fillStyle = r() < 0.5 ? 'rgba(240,190,90,.8)' : 'rgba(120,64,12,.7)';
-        g.beginPath(); g.arc(r() * 256, r() * 256, 1 + r() * 3, 0, TAU); g.fill();
-      } else {
-        g.strokeStyle = r() < 0.5 ? 'rgba(60,25,8,.55)' : 'rgba(190,110,55,.45)';
-        g.lineWidth = 2 + r() * 6;
-        var y0 = r() * 256; g.beginPath(); g.moveTo(-10, y0); g.bezierCurveTo(80, y0 + r() * 30 - 15, 170, y0 + r() * 30 - 15, 266, y0 + r() * 20 - 10); g.stroke();
+  /* сверху как у настоящего донера: стружка курицы с гриля, кубики помидора и огурца,
+     капуста, морковь, картошка фри и зигзаг чесночного соуса. Всё мелкое, никаких «кружков». */
+  function bitTexture(kind) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    var g = cv.getContext('2d'), r = SEC.rng(kind === 'meat' ? 31 : 47), k;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128);
+    if (kind === 'meat') {
+      // волокна вдоль стружки и подрумяненные края
+      for (k = 0; k < 46; k++) {
+        g.strokeStyle = r() < 0.6 ? 'rgba(110,58,18,.3)' : 'rgba(255,238,205,.55)';
+        g.lineWidth = 1 + r() * 3;
+        var y0 = r() * 128;
+        g.beginPath(); g.moveTo(0, y0); g.bezierCurveTo(40, y0 + r() * 10 - 5, 90, y0 + r() * 10 - 5, 128, y0 + r() * 8 - 4); g.stroke();
+      }
+      var gr = g.createRadialGradient(64, 64, 18, 64, 64, 92);
+      gr.addColorStop(0, 'rgba(90,40,10,0)'); gr.addColorStop(1, 'rgba(80,34,8,.8)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    } else {
+      // панировка
+      for (k = 0; k < 520; k++) {
+        g.fillStyle = r() < 0.5 ? 'rgba(255,240,200,.75)' : 'rgba(110,60,15,.45)';
+        g.beginPath(); g.arc(r() * 128, r() * 128, 0.8 + r() * 2.4, 0, TAU); g.fill();
       }
     }
-    var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; return t;
-  }
-  var meatTex = meatTexture(false), crispyTex = meatTexture(true);
-  var meatMat = new T.MeshStandardMaterial({ map: meatTex, bumpMap: meatTex, bumpScale: 0.03, roughness: 0.55, envMapIntensity: 0.5 });
-  [[-0.2, 0.06, -0.14, 0.27], [0.2, 0.02, -0.2, 0.25], [0.02, 0.12, 0.02, 0.3], [-0.04, 0.0, -0.42, 0.23]].forEach(function (c, k) {
-    var g = new T.SphereGeometry(c[3], 28, 20), p = g.attributes.position;
-    for (var j = 0; j < p.count; j++) {
-      var x = p.getX(j), y = p.getY(j), z = p.getZ(j);
-      var n = 1 + 0.16 * Math.sin(x * 11 + k) * Math.sin(y * 9) + 0.1 * Math.sin(z * 14 + k * 2);
-      p.setXYZ(j, x * n, y * n, z * n);
-    }
-    g.computeVertexNormals();
-    var m = new T.Mesh(g, meatMat);
-    m.scale.set(1.25, 0.62, 1); m.rotation.y = k * 1.3;
-    m.position.set(c[0], Y1 + 0.16 + c[1], c[2]);
-    topGroup.add(m);
-  });
-
-  function tomatoTexture() {
-    var cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    var g = cv.getContext('2d');
-    g.fillStyle = '#B8231A'; g.beginPath(); g.arc(128, 128, 128, 0, TAU); g.fill();
-    g.fillStyle = '#E2452F'; g.beginPath(); g.arc(128, 128, 112, 0, TAU); g.fill();
-    for (var k = 0; k < 4; k++) {
-      var a = (k / 4) * TAU + 0.4;
-      g.fillStyle = '#F27A57';
-      g.beginPath(); g.ellipse(128 + Math.cos(a) * 58, 128 + Math.sin(a) * 58, 36, 24, a, 0, TAU); g.fill();
-      g.fillStyle = '#F6DCA0';
-      for (var s = 0; s < 5; s++) { g.beginPath(); g.ellipse(128 + Math.cos(a) * (46 + s * 6), 128 + Math.sin(a) * (46 + s * 6) + (s % 2 ? 6 : -6), 5, 3, a, 0, TAU); g.fill(); }
-    }
-    g.fillStyle = '#EC5B40'; g.beginPath(); g.arc(128, 128, 20, 0, TAU); g.fill();
     var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; return t;
   }
-  var tomTop = new T.MeshStandardMaterial({ map: tomatoTexture(), roughness: 0.3, envMapIntensity: 0.9 });
-  var tomSide = new T.MeshStandardMaterial({ color: '#B8231A', roughness: 0.35 });
-  [[-0.27, 0.45, 0.22], [0.24, 0.47, -0.22]].forEach(function (c) {
-    var m = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.04, 36), [tomSide, tomTop, tomTop]);
-    m.position.set(c[0], Y1 + 0.17, c[1]);
-    m.rotation.set(1.0, 0, c[2]);
-    topGroup.add(m);
-  });
+  // брусок, изогнутый дугой; rag — рваные края, как у стружки
+  function bentBox(w, h, d, bend, rag) {
+    var g = new T.BoxGeometry(w, h, d, 10, 1, 2), p = g.attributes.position;
+    for (var j = 0; j < p.count; j++) {
+      var x = p.getX(j), u = x / w;
+      p.setY(j, p.getY(j) + bend * x * x);
+      if (rag) p.setZ(j, p.getZ(j) * (1 + rag * (0.6 * Math.sin(u * 19 + 0.7) + 0.4 * Math.sin(u * 41))));
+    }
+    g.computeVertexNormals(); return g;
+  }
+  function lumpGeo(rad, sx, sy, seed) {
+    var g = new T.SphereGeometry(rad, 14, 10), p = g.attributes.position;
+    for (var j = 0; j < p.count; j++) {
+      var x = p.getX(j), y = p.getY(j), z = p.getZ(j);
+      var n = 1 + 0.18 * Math.sin(x / rad * 3 + seed) * Math.sin(y / rad * 2.5) + 0.12 * Math.sin(z / rad * 4 + seed * 2);
+      p.setXYZ(j, x * n * sx, y * n * sy, z * n);
+    }
+    g.computeVertexNormals(); return g;
+  }
+  var meatBitTex = bitTexture('meat'), crumbBitTex = bitTexture('crumb');
+  var BIT_MATS = {
+    meat: new T.MeshStandardMaterial({ map: meatBitTex, bumpMap: meatBitTex, bumpScale: 0.01, roughness: 0.5, envMapIntensity: 0.5 }),
+    crumb: new T.MeshStandardMaterial({ map: crumbBitTex, bumpMap: crumbBitTex, bumpScale: 0.02, roughness: 0.75, envMapIntensity: 0.4 }),
+    gloss: new T.MeshStandardMaterial({ roughness: 0.3, envMapIntensity: 0.8 }),
+    matte: new T.MeshStandardMaterial({ roughness: 0.62, envMapIntensity: 0.5 })
+  };
+  var mushroomGeo = new T.CylinderGeometry(0.062, 0.062, 0.014, 16); mushroomGeo.scale(1, 1, 0.72);
+  var cornGeo = new T.SphereGeometry(0.026, 8, 6); cornGeo.scale(1, 0.75, 0.9);
+  // n — сколько штук, s — разброс размера, lift — насколько над горкой, tilt — насколько торчат
+  var BITS = {
+    chicken:  { n: 74, geo: bentBox(0.27, 0.028, 0.1, 2, 0.3), mat: 'meat', cols: ['#CC8C48', '#DBA35E', '#B36E2E', '#E8B972'], s: [0.75, 1.3], lift: 0.025, tilt: 0.4, rMax: 0.9 },
+    crispy:   { n: 30, geo: lumpGeo(0.085, 1.35, 0.7, 1), mat: 'crumb', cols: ['#D08C2E', '#E0A448', '#B97424'], s: [0.85, 1.2], lift: 0.03, tilt: 0.3, rMax: 0.8 },
+    cabbage:  { n: 80, geo: bentBox(0.22, 0.01, 0.026, 3, 0), mat: 'matte', cols: ['#F1F5D8', '#DDEAAE', '#F8FAEA'], s: [0.8, 1.2], lift: 0.02, tilt: 0.7, rMax: 0.92 },
+    carrot:   { n: 34, geo: bentBox(0.17, 0.014, 0.016, 2.5, 0), mat: 'matte', cols: ['#EC7A22', '#F39236'], s: [0.8, 1.2], lift: 0.025, tilt: 0.6, rMax: 0.9 },
+    cheese:   { n: 30, geo: bentBox(0.16, 0.01, 0.02, 2.5, 0), mat: 'matte', cols: ['#F4C83E', '#F8D766'], s: [0.8, 1.2], lift: 0.03, tilt: 0.5, rMax: 0.88 },
+    corn:     { n: 28, geo: cornGeo, mat: 'gloss', cols: ['#F6C42E', '#F9D350'], s: [0.9, 1.15], lift: 0.035, tilt: 0.4, rMax: 0.88 },
+    pepper:   { n: 16, geo: bentBox(0.15, 0.016, 0.034, 3.5, 0), mat: 'gloss', cols: ['#CE3420', '#5FA02C', '#E6A11E'], s: [0.8, 1.2], lift: 0.03, tilt: 0.6, rMax: 0.88 },
+    mushroom: { n: 12, geo: mushroomGeo, mat: 'matte', cols: ['#E8DAC0', '#D4BC96'], s: [0.85, 1.15], lift: 0.03, tilt: 0.7, rMax: 0.85 },
+    cucumber: { n: 24, geo: new T.BoxGeometry(0.072, 0.052, 0.072), mat: 'gloss', cols: ['#B9D27E', '#A3C366', '#6E9C32'], s: [0.85, 1.15], lift: 0.035, tilt: 0.8, rMax: 0.88 },
+    tomato:   { n: 28, geo: new T.BoxGeometry(0.08, 0.064, 0.08), mat: 'gloss', cols: ['#D8301E', '#E54A2E', '#C1241A'], s: [0.85, 1.15], lift: 0.035, tilt: 0.8, rMax: 0.88 },
+    potato:   { n: 18, geo: new T.BoxGeometry(0.04, 0.04, 0.3), mat: 'matte', cols: ['#F3D27E', '#ECC466', '#F8DE96'], s: [0.7, 1.15], lift: 0.045, tilt: 1.4, rMax: 0.9 }
+  };
+  var UP = new T.Vector3(0, 1, 0), bitQ = new T.Quaternion(), bitQ2 = new T.Quaternion(), bitE = new T.Euler(),
+      bitN = new T.Vector3(), bitC = new T.Color(), bitO = new T.Object3D();
+  function placeBits(spec, r) {
+    var m = new T.InstancedMesh(spec.geo, BIT_MATS[spec.mat], spec.n);
+    for (var j = 0; j < spec.n; j++) {
+      var rho = Math.sqrt(r()) * spec.rMax, phi = r() * TAU, e = 0.03;
+      var x = rho * rIn * Math.sin(phi), z = rho * rIn * Math.cos(phi);
+      // кусочек ложится по склону горки
+      bitN.set(moundAt(x - e, z) - moundAt(x + e, z), 2 * e, moundAt(x, z - e) - moundAt(x, z + e)).normalize();
+      bitQ.setFromUnitVectors(UP, bitN);
+      bitE.set((r() - 0.5) * spec.tilt, r() * TAU, (r() - 0.5) * spec.tilt, 'YXZ');
+      bitO.quaternion.copy(bitQ).multiply(bitQ2.setFromEuler(bitE));
+      var s = lerp(spec.s[0], spec.s[1], r());
+      bitO.scale.set(s * lerp(0.8, 1.2, r()), s, s * lerp(0.8, 1.2, r()));
+      bitO.position.set(x, moundAt(x, z) + spec.lift * (0.4 + r()), z);
+      bitO.updateMatrix();
+      m.setMatrixAt(j, bitO.matrix);
+      m.setColorAt(j, bitC.set(spec.cols[Math.floor(r() * spec.cols.length)]));
+    }
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    return m;
+  }
+  // чесночный соус: зигзаг поперёк горки
+  function sauceGeo(r, passes, thick) {
+    var pts = [], N = passes * 14, w = rIn * 0.72, ang = r() * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
+    for (var k = 0; k <= N; k++) {
+      var t = k / N, v = (t * 2 - 1) * w * 0.85;
+      var half = Math.sqrt(Math.max(0, w * w - v * v));
+      var u = Math.sin(t * passes * Math.PI + Math.PI / 2) * half * 0.92;
+      var x = u * ca - v * sa, z = u * sa + v * ca;
+      pts.push(new T.Vector3(x, moundAt(x, z) + 0.055, z));
+    }
+    return new T.TubeGeometry(new T.CatmullRomCurve3(pts), N * 6, thick, 7, false);
+  }
+  var sauceMat = new T.MeshStandardMaterial({ color: '#FBF6EA', roughness: 0.22, envMapIntensity: 0.9 });
+  var bits = new T.Group(); topGroup.add(bits);
+  function buildToppings(id) {
+    for (var k = bits.children.length - 1; k >= 0; k--) {
+      var c = bits.children[k]; bits.remove(c);
+      if (c.isInstancedMesh) c.dispose(); else c.geometry.dispose();
+    }
+    var r = SEC.rng((SEEDS[id] || 7) + 300), ing = D.cuts[id].ing;
+    ['chicken', 'crispy', 'cabbage', 'carrot', 'cheese', 'corn', 'pepper', 'mushroom', 'cucumber', 'tomato', 'potato'].forEach(function (key) {
+      if (ing.indexOf(key) >= 0) bits.add(placeBits(BITS[key], r));
+    });
+    if (ing.indexOf('sauce') >= 0) {
+      bits.add(new T.Mesh(sauceGeo(r, 5, 0.022), sauceMat));
+      bits.add(new T.Mesh(sauceGeo(r, 3, 0.014), sauceMat));
+    }
+  }
+  buildToppings(api.variant);
 
   /* иерархия: две половинки на шарнирах в точке разреза */
   var root = new T.Group(); scene.add(root);
@@ -534,13 +602,13 @@
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     var tanH = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-    var needH = 5.15, needW = W < 760 ? 4.5 : 5.2;
+    var needH = 6.4, needW = W < 760 ? 5.7 : 6.4;
     var dist = Math.max(needH / 2 / tanH, needW / 2 / (tanH * camera.aspect));
     camera.position.set(0, 0.25, dist);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     stage.classList.toggle("is-narrow", W < 760);
-    if (W < 760) { HOVER.set(-0.2, 2.65, 0.6); PEEK.set(1.05, 1.25, 0.8); } else { HOVER.set(1.7, 0.9, 0.8); PEEK.set(1.7, 1.55, 0.6); }
+    if (W < 760) { HOVER.set(-0.6, 3.1, 0.1); PEEK.set(1.6, 0.2, 1.0); } else { HOVER.set(1.85, 0.55, 0.9); PEEK.set(2.3, 1.45, 0.7); }
   }
   resize();
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
@@ -661,7 +729,7 @@
     if (!D.cuts[id] || id === api.variant) return;
     api.variant = id;
     paintSection(); secTex.needsUpdate = true; paintTop();
-    meatMat.map = meatMat.bumpMap = id === "crispy" ? crispyTex : meatTex; meatMat.needsUpdate = true;
+    buildToppings(id);
     buildLabels();
     scaleT = D.cuts[id].scale || 1;
     if (intro.done && !reduce) flight = { t: 0, from: bee.position.clone() };
@@ -712,7 +780,7 @@
     var sway = reduce ? 0 : 0.22 * Math.sin(now * 0.35);
     var o = clamp(cut.open, 0, 1.2);
     root.rotation.y = damp(root.rotation.y, lerp(sway, 0.1, Math.min(o, 1)) + mouse.x * 0.18, 3, dt);
-    root.rotation.x = damp(root.rotation.x, lerp(0.36, 0.16, Math.min(o, 1)) + mouse.y * 0.06, 3, dt);
+    root.rotation.x = damp(root.rotation.x, lerp(0.46, 0.16, Math.min(o, 1)) + mouse.y * 0.06, 3, dt);
     root.position.y = -0.18 - 0.34 * Math.min(o, 1) + (reduce ? 0 : 0.06 * Math.sin(now * 0.9));
     var sc = damp(root.scale.x, scaleT * (1 - 0.1 * Math.min(o, 1)), 4, dt); root.scale.setScalar(sc);
 
