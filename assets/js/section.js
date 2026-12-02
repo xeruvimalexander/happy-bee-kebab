@@ -1,5 +1,5 @@
 /* Рисует кебаб в поперечном разрезе на 2D-канвасе.
-   Тот же рисунок идёт текстурой на срез 3D-кебаба и запасной картинкой без WebGL.
+   Этот рисунок виден на срезе кебаба на первом экране и на карточке Big Bee в меню.
    draw() возвращает «якоря» — по одной точке на каждый ингредиент
    в долях радиуса (x вправо, y вниз), чтобы подвести к ним подписи. */
 window.HBSection = (function () {
@@ -45,8 +45,8 @@ window.HBSection = (function () {
   var P = {
     chicken: function (g, x, y, s, r) {
       g.save(); g.translate(x, y); g.rotate(r() * TAU);
-      g.scale(1.5 + r() * 0.7, 0.8 + r() * 0.25);
-      wobblyPath(g, 0, 0, s * 0.62, r, 9, 0.45);
+      g.scale(2.1 + r() * 0.8, 0.55 + r() * 0.2);
+      wobblyPath(g, 0, 0, s * 0.62, r, 11, 0.6);
       var gr = g.createLinearGradient(0, -s * 0.6, 0, s * 0.6);
       gr.addColorStop(0, '#9B5A27'); gr.addColorStop(0.35, '#D89A5B'); gr.addColorStop(1, '#B36F35');
       g.fillStyle = gr; g.fill();
@@ -178,13 +178,13 @@ window.HBSection = (function () {
   var ORDER = ['cabbage', 'carrot', 'pepper', 'chicken', 'crispy', 'potato', 'mushroom',
                'corn', 'cucumber', 'tomato', 'cheese', 'sauce'];
 
-  /* opts.top — вид сверху на открытый кебаб: только начинка, без кольца лаваша */
+  /* opts.top — вид сверху: только начинка, без кольца лаваша; opts.chunky — крупные кусочки для маленького среза */
   function draw(canvas, ing, seed, opts) {
-    var top = !!(opts && opts.top);
+    var top = !!(opts && opts.top), chunky = !!(opts && opts.chunky);
     var S = canvas.width, c = S / 2, R = S * 0.49, Rf = top ? S * 0.5 : R * 0.8;
     var g = canvas.getContext('2d');
     var r = rng(seed || 11);
-    var s = top ? S / 19 : S / 23; // базовый размер кусочка
+    var s = top ? S / 19 : chunky ? S / 14 : S / 23; // базовый размер кусочка
     g.clearRect(0, 0, S, S);
 
     // лаваш снаружи
@@ -198,12 +198,12 @@ window.HBSection = (function () {
     g.save();
     wobblyPath(g, c, c, Rf, r, 40, 0.04);
     g.clip();
-    g.fillStyle = '#C99A5E'; g.fillRect(0, 0, S, S);
+    g.fillStyle = chunky ? '#C8914E' : '#C99A5E'; g.fillRect(0, 0, S, S);
     for (var m = 0; m < 70; m++) {
       var mx = c + (r() - 0.5) * 2 * Rf, my = c + (r() - 0.5) * 2 * Rf, mr = 20 + r() * 60;
       var mg = g.createRadialGradient(mx, my, 0, mx, my, mr);
       var juicy = r() < 0.5;
-      mg.addColorStop(0, juicy ? 'rgba(200,140,70,.25)' : 'rgba(250,244,226,.5)');
+      mg.addColorStop(0, juicy ? 'rgba(200,140,70,.25)' : chunky ? 'rgba(250,244,226,.18)' : 'rgba(250,244,226,.5)');
       mg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = mg; g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
     }
@@ -212,7 +212,7 @@ window.HBSection = (function () {
     var density = fill.length > 9 ? 0.78 : fill.length > 7 ? 0.9 : 1;
     ORDER.forEach(function (k) {
       if (fill.indexOf(k) < 0) return;
-      var n = Math.round(COUNT[k] * density);
+      var n = Math.round(COUNT[k] * density * (chunky ? 0.5 : 1));
       for (var i = 0; i < n; i++) {
         var a = r() * TAU, d = Math.sqrt(r()) * Rf * 0.96;
         P[k](g, c + Math.cos(a) * d, c + Math.sin(a) * d, s, r);

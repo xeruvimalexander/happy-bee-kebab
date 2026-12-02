@@ -150,7 +150,6 @@
   if (toggleBtn) toggleBtn.addEventListener('click', function () { if (K) K.toggle(); });
   if (K) {
     K.onChange = function () { renderCut(); };
-    if (document.getElementById('stage').classList.contains('no-webgl')) toggleBtn.hidden = true;
   } else if (toggleBtn) toggleBtn.hidden = true;
 
   function showCut(id) {
